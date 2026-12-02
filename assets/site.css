@@ -1,0 +1,799 @@
+/* ==========================================================================
+   COLTON DILLION — Pure Rust + Dioxus 0.6
+   Subtle Dave Whyte geometric precision + Tiffany stained glass + Mucha wash
+   Typography: Zilla Slab + Space Grotesk + JetBrains Mono
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  scroll-behavior: smooth;
+}
+
+.site-root {
+  --bg: #faf7f0;
+  --bg-surface: rgba(251, 248, 241, 0.78);
+  --bg-subtle: rgba(236, 229, 214, 0.52);
+  --ink: #1a211f;
+  --ink-muted: #4b5753;
+  --ink-faint: #7b8782;
+  --hairline: rgba(26, 33, 31, 0.12);
+  --hairline-strong: rgba(26, 33, 31, 0.26);
+  --accent-teal: #23756d;
+  --accent-ochre: #b07735;
+  --accent-terracotta: #b8563a;
+  --glass-sheen: linear-gradient(
+    132deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(136, 194, 180, 0.08) 38%,
+    rgba(232, 192, 128, 0.09) 70%,
+    rgba(255, 255, 255, 0.25) 100%
+  );
+  --wash-1: rgba(132, 188, 174, 0.16);
+  --wash-2: rgba(232, 192, 132, 0.16);
+  --wash-3: rgba(218, 152, 132, 0.12);
+
+  --font-slab: "Zilla Slab", "Rockwell", "Roboto Slab", Georgia, serif;
+  --font-sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  position: relative;
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+
+  background-image:
+    radial-gradient(ellipse 46% 36% at 12% 8%, var(--wash-1) 0%, transparent 72%),
+    radial-gradient(ellipse 48% 34% at 86% 14%, var(--wash-2) 0%, transparent 70%),
+    radial-gradient(ellipse 52% 40% at 52% 86%, var(--wash-3) 0%, transparent 74%);
+}
+
+.site-root[data-theme="dusk"] {
+  --bg: #0f1413;
+  --bg-surface: rgba(17, 23, 22, 0.78);
+  --bg-subtle: rgba(28, 37, 35, 0.58);
+  --ink: #eee9de;
+  --ink-muted: #9aa7a2;
+  --ink-faint: #6f7c77;
+  --hairline: rgba(238, 233, 222, 0.12);
+  --hairline-strong: rgba(238, 233, 222, 0.26);
+  --accent-teal: #66cfc4;
+  --accent-ochre: #d8a962;
+  --accent-terracotta: #d97a5c;
+  --glass-sheen: linear-gradient(
+    132deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(74, 178, 168, 0.08) 38%,
+    rgba(216, 169, 98, 0.07) 70%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  --wash-1: rgba(66, 158, 148, 0.10);
+  --wash-2: rgba(196, 148, 76, 0.09);
+  --wash-3: rgba(186, 98, 74, 0.07);
+}
+
+/* Full-viewport automatic Tiffany Engineering Mosaic canvas */
+.bg-hex-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+  display: block;
+}
+
+.site-root a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, background 0.16s ease;
+}
+
+.page-frame {
+  position: relative;
+  z-index: 1;
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 28px 28px 72px;
+}
+
+/* Minimal Top Bar */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nav-name {
+  font-family: var(--font-slab);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Classic Day / Night Slider Toggle */
+.dn-slider {
+  position: relative;
+  width: 54px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-surface);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 7px;
+  padding-right: 7px;
+  color: var(--ink-muted);
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.dn-slider:hover {
+  border-color: var(--accent-teal);
+}
+
+.dn-icon {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.dn-slider.is-day .dn-icon.sun {
+  color: var(--accent-ochre);
+  opacity: 1;
+}
+
+.dn-slider.is-day .dn-icon.moon {
+  opacity: 0.4;
+}
+
+.dn-slider.is-night .dn-icon.sun {
+  opacity: 0.35;
+}
+
+.dn-slider.is-night .dn-icon.moon {
+  color: var(--accent-teal);
+  opacity: 1;
+}
+
+.dn-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), background 0.24s ease;
+}
+
+.dn-slider.is-night .dn-thumb {
+  transform: translateX(26px);
+}
+
+.ghost-btn {
+  appearance: none;
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-surface);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(8px);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ghost-btn:hover {
+  color: var(--ink);
+  border-color: var(--ink-muted);
+}
+
+.ghost-btn.accent {
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+}
+
+.ghost-btn.accent:hover {
+  background: var(--accent-teal);
+  color: var(--bg);
+}
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 44px;
+  align-items: center;
+  padding: 50px 0 46px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.hero-title {
+  margin: 0;
+  font-family: var(--font-slab);
+  font-size: clamp(2.55rem, 4.8vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+.hero-subtitle {
+  margin: 16px 0 28px;
+  font-family: var(--font-slab);
+  font-size: clamp(1.18rem, 1.85vw, 1.38rem);
+  font-weight: 400;
+  color: var(--ink-muted);
+  max-width: 46ch;
+  line-height: 1.44;
+}
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.primary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: transform 0.14s ease, opacity 0.16s ease;
+}
+
+.primary-link:hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+/* Brand Icon Buttons (Tiffany frosted tile feel) */
+.icon-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-link {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--bg-surface);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(8px);
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.icon-link:hover {
+  color: var(--accent-teal);
+  border-color: var(--accent-teal);
+  transform: translateY(-1px);
+}
+
+.icon-link.subtle {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+
+.orrery-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.study-stage {
+  position: relative;
+  width: 100%;
+  max-width: 375px;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.study-stage:active {
+  cursor: grabbing;
+}
+
+.study-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.circuit-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.circuit-btn {
+  appearance: none;
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-surface);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(8px);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.circuit-btn:hover {
+  color: var(--ink);
+  border-color: var(--accent-teal);
+}
+
+.circuit-btn.is-active {
+  border-color: var(--accent-teal);
+  background: var(--accent-teal);
+  color: var(--bg);
+}
+
+.circuit-readout {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+  text-align: center;
+  min-height: 16px;
+}
+
+/* Sections */
+.section-block {
+  padding: 44px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.section-head-left {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.section-index {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent-terracotta);
+}
+
+.section-title {
+  margin: 0;
+  font-family: var(--font-slab);
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+/* Compact Metric-Led Work List (Subtle Tiffany Favrile Glass Surface) */
+.work-list {
+  background: var(--bg-surface);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.work-row {
+  display: grid;
+  grid-template-columns: 42px 235px 1fr;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--hairline);
+  transition: background 0.16s ease;
+}
+
+.work-row:last-child {
+  border-bottom: none;
+}
+
+.work-row:hover {
+  background: var(--bg-subtle);
+}
+
+.work-name {
+  margin: 0;
+  font-family: var(--font-slab);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.work-name a:hover {
+  color: var(--accent-teal);
+}
+
+.work-role {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}
+
+.work-metric {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.work-link-col {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* Archive Page (/archive) — Embedded 2012 Portfolio Snapshot */
+.archive-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.archive-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--bg-surface);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hairline);
+  z-index: 2;
+}
+
+.archive-bar-title {
+  font-family: var(--font-slab);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.archive-iframe {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+  background: #ffffff;
+}
+
+.archive-header {
+  padding: 40px 0 34px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.archive-credits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.archive-card {
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  background-image: var(--glass-sheen);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.archive-org {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-teal);
+  margin-bottom: 4px;
+}
+
+.archive-title {
+  margin: 0 0 6px;
+  font-family: var(--font-slab);
+  font-size: 1.18rem;
+  font-weight: 600;
+}
+
+.archive-desc {
+  margin: 0;
+  font-size: 13.8px;
+  color: var(--ink-muted);
+}
+
+.credit-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+}
+
+.credit-list strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.text-link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--hairline-strong);
+  padding-bottom: 2px;
+}
+
+.text-link:hover {
+  color: var(--accent-teal);
+  border-color: var(--accent-teal);
+}
+
+/* Media Section (Talks, Panels, Podcasts & Interviews) */
+.media-head {
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+
+.media-filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.media-row {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--hairline);
+  transition: background 0.16s ease;
+}
+
+.media-row:last-child {
+  border-bottom: none;
+}
+
+.media-row:hover {
+  background: var(--bg-subtle);
+}
+
+.media-row:hover .media-title {
+  color: var(--accent-teal);
+}
+
+.media-date-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-mono);
+}
+
+.media-date {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.media-dur {
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.media-main {
+  min-width: 0;
+}
+
+.media-title {
+  font-family: var(--font-slab);
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+  transition: color 0.16s ease;
+}
+
+.media-venue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}
+
+.media-meta-col {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.media-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  border: 1px solid var(--hairline);
+  background: var(--bg-surface);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.media-arrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-faint);
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+
+.media-row:hover .media-arrow {
+  color: var(--accent-teal);
+  transform: translate(1px, -1px);
+}
+
+/* Playground Page (/playground) */
+.playground-header {
+  padding: 46px 0 38px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.playground-row {
+  display: grid;
+  grid-template-columns: 36px 220px 1fr auto;
+  gap: 18px;
+  align-items: center;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--hairline);
+  transition: background 0.16s ease;
+}
+
+.playground-row:last-child {
+  border-bottom: none;
+}
+
+.playground-row:hover {
+  background: var(--bg-subtle);
+}
+
+.playground-row:hover .work-name {
+  color: var(--accent-teal);
+}
+
+.playground-idx {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent-terracotta);
+}
+
+.playground-cta {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Footer */
+.footer {
+  padding-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.footer-meta {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 860px) {
+  .hero,
+  .archive-grid,
+  .archive-credits-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .work-row {
+    grid-template-columns: auto 1fr;
+    gap: 8px 14px;
+  }
+
+  .work-metric {
+    grid-column: 1 / -1;
+  }
+
+  .media-row {
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+  }
+
+  .media-date-col {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 10px;
+  }
+
+  .playground-row {
+    grid-template-columns: auto 1fr;
+    gap: 8px 14px;
+  }
+
+  .playground-cta {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}

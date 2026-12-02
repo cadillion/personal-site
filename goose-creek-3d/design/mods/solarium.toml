@@ -1,0 +1,11 @@
+# Deck-to-Solarium Conversion (Enclosing the partial wrap-around deck on the log home)
+enabled = true
+label = "Wrap-Around Deck → Passive-Solar Solarium"
+enclose_north_deck = true
+enclose_west_return = true
+glazing_height_m = 2.85
+roof_slope_deg = 22.0
+triple_pane_low_e = true
+thermal_mass_tile = true
+operable_roof_vents = 4
+integrated_planter_benches = true

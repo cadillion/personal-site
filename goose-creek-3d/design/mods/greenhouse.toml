@@ -1,0 +1,12 @@
+# Passive-Solar / Walipini-Hybrid High-Prairie Greenhouse
+enabled = true
+label = "Passive-Solar Walipini Greenhouse"
+x = 6.0
+z = 92.0
+yaw_deg = 0.0         # Due South glazing for maximum Casper winter solar gain
+length_m = 11.0       # ~36 ft E-W
+width_m = 5.5         # ~18 ft N-S
+ridge_height_m = 3.6
+berm_depth_m = 0.9    # 3 ft earth-sheltered floor for thermal stability
+thermal_water_barrels = 12
+raised_bed_rows = 3

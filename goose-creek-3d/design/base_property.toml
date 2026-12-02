@@ -1,0 +1,31 @@
+# Base Property Specification — Goose Creek, Casper, WY
+# Parcel: 20.0 Acres, Natrona County RAM Zoning
+# Local coordinates in meters relative to parcel centroid
+# +X = East, -Z = North, +Z = South, +Y = Elevation Up
+
+address = "Goose Creek, Casper, WY"
+apn = "goose-creek"
+acres = 20.0
+
+[house]
+label = "2008 Custom Log Home (3,680 sq ft)"
+x = 27.86
+z = 120.42
+yaw_deg = 17.8
+length_m = 16.5       # ~54 ft E-W footprint
+width_m = 11.2        # ~37 ft N-S footprint
+basement_height_m = 2.75  # 9 ft walk-out lower level (north overlook)
+main_height_m = 3.05      # 10 ft main level + vaulted great room
+loft_height_m = 2.8       # gable roof & loft
+deck_width_m = 3.4        # ~11 ft partial wrap-around deck
+deck_wrap_west_m = 3.0    # ~10 ft west return
+
+[shop]
+label = "40x60 Detached Workshop"
+x = -27.41
+z = -10.07
+yaw_deg = -7.5
+length_m = 18.29      # 60 ft
+width_m = 12.19       # 40 ft
+wall_height_m = 4.27  # 14 ft clear span eave
+roof_rise_m = 2.2     # terracotta standing-seam gable roof

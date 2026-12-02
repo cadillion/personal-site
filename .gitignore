@@ -1,0 +1,7 @@
+/target
+/dist
+/.dx
+**/target
+**/.dx
+.env
+.DS_Store

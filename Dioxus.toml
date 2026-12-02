@@ -1,0 +1,10 @@
+[application]
+name = "cadillion-site"
+default_platform = "web"
+
+[web.app]
+title = "Colton Dillion"
+
+[web.watcher]
+reload_html = true
+watch_path = ["src", "assets", "goose-creek-3d/src", "goose-creek-3d/assets", "goose-creek-3d/design"]

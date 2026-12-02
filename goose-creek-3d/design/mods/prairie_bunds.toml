@@ -1,0 +1,119 @@
+# High-Prairie Re-Greening Contour Bunds (Half-Moon / Smile Earthworks)
+# Positioned across the natural 4.5°-5.5° south-to-north slope draining toward Goose Creek.
+# Each bund's azimuth is oriented along the real USGS 3DEP terrain contour so horns face uphill (South).
+enabled = true
+label = "High-Prairie Re-Greening Contour Bunds"
+auto_align_contours = true
+show_moisture_plumes = true
+native_seed_lbs_per_bund = 1.5
+
+# Row 1 (Upper slope, ~1610-1612m elevation)
+[[bunds]]
+x = -35.0
+z = 62.0
+radius_m = 4.5
+berm_height_m = 0.55
+
+[[bunds]]
+x = -15.0
+z = 58.0
+radius_m = 4.5
+berm_height_m = 0.55
+
+[[bunds]]
+x = 12.0
+z = 62.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 34.0
+z = 56.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 58.0
+z = 54.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 80.0
+z = 58.0
+radius_m = 4.5
+berm_height_m = 0.55
+
+# Row 2 (Mid slope, staggered to catch overflow between Row 1 bunds, ~1607-1609m elevation)
+[[bunds]]
+x = -46.0
+z = 42.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = -25.0
+z = 38.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 0.0
+z = 40.0
+radius_m = 5.5
+berm_height_m = 0.65
+
+[[bunds]]
+x = 24.0
+z = 36.0
+radius_m = 5.5
+berm_height_m = 0.65
+
+[[bunds]]
+x = 46.0
+z = 34.0
+radius_m = 5.5
+berm_height_m = 0.65
+
+[[bunds]]
+x = 70.0
+z = 36.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+# Row 3 (Lower slope approaching creek terrace, ~1605-1606m elevation)
+[[bunds]]
+x = 8.0
+z = 16.0
+radius_m = 5.5
+berm_height_m = 0.65
+
+[[bunds]]
+x = 32.0
+z = 14.0
+radius_m = 5.5
+berm_height_m = 0.65
+
+[[bunds]]
+x = 56.0
+z = 12.0
+radius_m = 5.5
+berm_height_m = 0.65
+
+[[bunds]]
+x = 82.0
+z = 15.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 20.0
+z = -6.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 48.0
+z = -8.0
+radius_m = 5.0
+berm_height_m = 0.60

@@ -1,0 +1,11 @@
+# Outdoor Jungle Gym (Adult Calisthenics Workout Rig + Child Play Structure)
+enabled = true
+label = "Outdoor Jungle Gym (Adult Calisthenics + Kid Play)"
+x = 42.0
+z = 80.0
+yaw_deg = 15.0
+footprint_length_m = 12.0  # ~40 ft total play & workout pad
+footprint_width_m = 8.0    # ~26 ft pad width
+calisthenics_height_m = 3.2 # salmon ladder, high pull-up bar, olympic rings, dip station
+play_tower_height_m = 3.6   # cedar fort, climbing wall, wave slide, 3-bay swing beam
+safety_mulch_depth_m = 0.30 # 12 in engineered wood fiber

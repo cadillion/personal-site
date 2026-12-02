@@ -1,0 +1,10 @@
+# Equestrian / Livestock Roundpen (near 40x60 shop terrace)
+enabled = true
+label = "60-ft Equestrian Roundpen"
+x = -62.0
+z = 12.0
+diameter_m = 18.29    # 60 ft diameter
+fence_height_m = 1.83 # 6 ft steel pipe corral panels
+panel_count = 16
+footing_depth_m = 0.15 # 6 in washed sand/fines footing
+gate_azimuth_deg = 45.0

@@ -1,0 +1,13 @@
+# Subterranean / Bermed Underground Rabbit Den (toggle Cutaway / Underground mode to inspect)
+enabled = true
+label = "Underground Rabbit Den (Earth-Sheltered Warren)"
+x = -14.0
+z = 74.0
+yaw_deg = 12.0
+length_m = 8.5        # ~28 ft main chamber
+width_m = 4.2         # ~14 ft chamber width
+ceiling_height_m = 2.2
+earth_cover_m = 1.1   # ~3.6 ft compacted soil overburden for year-round 50-58°F stability
+ramp_length_m = 5.5
+vent_stacks = 3       # passive earth-tube geothermal intake & exhaust stacks
+nesting_bays = 12

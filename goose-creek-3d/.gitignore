@@ -1,0 +1,6 @@
+/target
+/dist
+/.dx
+data/*.tif
+*.bmp
+.DS_Store

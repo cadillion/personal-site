@@ -1,0 +1,11 @@
+[application]
+name = "goose-creek-3d"
+default_platform = "web"
+
+[web.app]
+title = "Goose Creek — 3D Property Planner"
+base_path = "goose-creek-3d"
+
+[web.watcher]
+reload_html = true
+watch_path = ["src", "assets", "design", "data"]
