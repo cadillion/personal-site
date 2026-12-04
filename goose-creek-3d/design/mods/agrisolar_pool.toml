@@ -1,14 +1,16 @@
-# Permaculture Self-Cleaning Natural Swimming Pool + Elevated Agrisolar PV Shade Canopy
+# Permaculture Self-Cleaning Natural Bio-Pool + Elevated Agrisolar PV Shade Canopy
+# Placed EAST of Log Home (short conduit run to east-side electrical hookup, north of road,
+# south of septic leach field; elevated 3.6m canopy minimizes late-afternoon house shadow toward sunset)
 enabled = true
-label = "Permaculture Natural Pool + Agrisolar Canopy"
-x = 52.0
-z = 102.0
-yaw_deg = 5.0
+label = "Agrisolar Natural Bio-Pool (East of House)"
+x = 66.0
+z = 124.0
+yaw_deg = -10.0
 swim_length_m = 12.0   # ~40 ft swim zone
 swim_width_m = 5.5     # ~18 ft swim zone
 swim_depth_m = 1.8
 regen_width_m = 4.5    # ~15 ft shallow gravel & wetland bio-filtration zone (north side)
-canopy_clearance_m = 3.4
+canopy_clearance_m = 3.6
 panel_rows = 3
 panels_per_row = 9     # 27 x 420W bifacial panels = 11.34 kW peak
 panel_wattage = 420

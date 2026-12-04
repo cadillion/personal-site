@@ -1,10 +1,11 @@
-# Equestrian / Livestock Roundpen (near 40x60 shop terrace)
+# 60-ft Livestock & Equestrian Roundpen (Relocated Directly East of 40x60 Shop)
+# Leeward wind shelter east of workshop & convenient to handling yard
 enabled = true
-label = "60-ft Equestrian Roundpen"
-x = -62.0
-z = 12.0
+label = "60-ft Roundpen (Shop East)"
+x = 4.5
+z = -7.5
 diameter_m = 18.29    # 60 ft diameter
 fence_height_m = 1.83 # 6 ft steel pipe corral panels
 panel_count = 16
 footing_depth_m = 0.15 # 6 in washed sand/fines footing
-gate_azimuth_deg = 45.0
+gate_azimuth_deg = 180.0

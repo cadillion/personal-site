@@ -1,9 +1,10 @@
 # Outdoor Jungle Gym (Adult Calisthenics Workout Rig + Child Play Structure)
+# Placed in the sandy spot directly NORTH of Log Home, west of the septic leach field & east of the shop road
 enabled = true
-label = "Outdoor Jungle Gym (Adult Calisthenics + Kid Play)"
-x = 42.0
-z = 80.0
-yaw_deg = 15.0
+label = "Outdoor Jungle Gym (North Sand Spot)"
+x = 37.5
+z = 96.5
+yaw_deg = 18.0
 footprint_length_m = 12.0  # ~40 ft total play & workout pad
 footprint_width_m = 8.0    # ~26 ft pad width
 calisthenics_height_m = 3.2 # salmon ladder, high pull-up bar, olympic rings, dip station

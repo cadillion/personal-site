@@ -1,4 +1,5 @@
 pub mod bom_panel;
+pub mod calendar_panel;
 pub mod git_panel;
 pub mod sidebar;
 pub mod topbar;
@@ -14,6 +15,7 @@ pub enum ToolMode {
 pub enum ActiveDrawer {
     None,
     Bom,
+    Calendar,
     Git,
 }
 

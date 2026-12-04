@@ -1,12 +1,13 @@
-# Passive-Solar / Walipini-Hybrid High-Prairie Greenhouse
+# 60-ft Geodesic Half-Tunnel Aquaponic Walipini (Attached to Full South Wall of 40x60 Shop)
+# Synced flush to Shop (-27.41, -10.07, yaw -7.5 deg, 18.29m x 12.19m)
 enabled = true
-label = "Passive-Solar Walipini Greenhouse"
-x = 6.0
-z = 92.0
-yaw_deg = 0.0         # Due South glazing for maximum Casper winter solar gain
-length_m = 11.0       # ~36 ft E-W
-width_m = 5.5         # ~18 ft N-S
-ridge_height_m = 3.6
-berm_depth_m = 0.9    # 3 ft earth-sheltered floor for thermal stability
-thermal_water_barrels = 12
-raised_bed_rows = 3
+label = "60-ft Geodesic Aquaponic Walipini (Shop South Wall)"
+x = -26.31
+z = -1.75
+yaw_deg = -7.5        # Aligned flush with 40x60 Shop South wall
+length_m = 18.29      # Full 60 ft length of Shop South wall
+width_m = 4.6         # ~15 ft south projection
+ridge_height_m = 4.27 # Meets 14-ft Shop eave cleanly
+berm_depth_m = 0.9    # 3 ft sunken Walipini pit for thermal stability
+thermal_water_barrels = 15 # 1,500 gal aquaponic fish heatsink tanks (3 x 500 gal) + bed radiators
+raised_bed_rows = 2

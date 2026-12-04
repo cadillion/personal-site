@@ -1,6 +1,7 @@
 pub mod bom;
 pub mod geometry;
 pub mod model;
+pub mod planting;
 pub mod renderer;
 pub mod solar;
 pub mod terrain;
@@ -10,10 +11,12 @@ pub mod vcs;
 use crate::bom::BomReport;
 use crate::geometry::{build_scene, SceneBuildOptions};
 use crate::model::{BundSpec, EntityId};
+use crate::planting::PlantingZoneFilter;
 use crate::renderer::{CameraState, RenderSettings, WebGlRenderer};
 use crate::solar::SunState;
 use crate::terrain::TerrainData;
 use crate::ui::bom_panel::BomPanel;
+use crate::ui::calendar_panel::CalendarPanel;
 use crate::ui::git_panel::GitPanel;
 use crate::ui::sidebar::Sidebar;
 use crate::ui::topbar::TopBar;
@@ -148,6 +151,8 @@ fn GooseCreekLoaded(terrain: Rc<TerrainData>, aerial_jpg: Rc<Vec<u8>>) -> Elemen
     let render_settings = use_signal(RenderSettings::default);
     let show_parcel = use_signal(|| true);
     let show_mountains = use_signal(|| true);
+    let show_plants = use_signal(|| true);
+    let planting_zone_filter = use_signal(|| PlantingZoneFilter::None);
     let day_of_year = use_signal(|| 172_u32); // June 21 summer solstice default
     let local_hour = use_signal(|| 14.5_f32); // 2:30 PM afternoon sun
     let tool_mode = use_signal(|| ToolMode::OrbitSelect);
@@ -164,7 +169,7 @@ fn GooseCreekLoaded(terrain: Rc<TerrainData>, aerial_jpg: Rc<Vec<u8>>) -> Elemen
     let working_design = vcs.read().working_design.clone();
     let bom = BomReport::compute(&working_design);
 
-    // Rebuild & upload 3D meshes whenever design, cutaway, overlays, selection, or measure points change
+    // Rebuild & upload 3D meshes whenever design, cutaway, overlays, plants, calendar zone, selection, or measure points change
     {
         let terrain_eff = terrain.clone();
         let renderer_eff = renderer_ref.clone();
@@ -174,6 +179,8 @@ fn GooseCreekLoaded(terrain: Rc<TerrainData>, aerial_jpg: Rc<Vec<u8>>) -> Elemen
                 cutaway_mode: render_settings.read().cutaway_mode,
                 show_parcel_boundary: *show_parcel.read(),
                 show_regional_mountains: *show_mountains.read(),
+                show_plants: *show_plants.read(),
+                planting_zone_filter: *planting_zone_filter.read(),
                 selected: *selected.read(),
                 measure_points: *measure_pts.read(),
             };
@@ -221,6 +228,8 @@ fn GooseCreekLoaded(terrain: Rc<TerrainData>, aerial_jpg: Rc<Vec<u8>>) -> Elemen
                     cutaway_mode: render_settings.read().cutaway_mode,
                     show_parcel_boundary: *show_parcel.read(),
                     show_regional_mountains: *show_mountains.read(),
+                    show_plants: *show_plants.read(),
+                    planting_zone_filter: *planting_zone_filter.read(),
                     selected: *selected.read(),
                     measure_points: *measure_pts.read(),
                 };
@@ -424,6 +433,7 @@ fn GooseCreekLoaded(terrain: Rc<TerrainData>, aerial_jpg: Rc<Vec<u8>>) -> Elemen
                 tool_mode,
                 drawer,
                 render_settings,
+                planting_zone_filter,
                 measure_pts,
                 bom: bom.clone(),
             }
@@ -436,6 +446,7 @@ fn GooseCreekLoaded(terrain: Rc<TerrainData>, aerial_jpg: Rc<Vec<u8>>) -> Elemen
                 render_settings,
                 show_parcel,
                 show_mountains,
+                show_plants,
                 day_of_year,
                 local_hour,
                 bom: bom.clone(),
@@ -446,6 +457,15 @@ fn GooseCreekLoaded(terrain: Rc<TerrainData>, aerial_jpg: Rc<Vec<u8>>) -> Elemen
                     BomPanel {
                         bom: bom.clone(),
                         active_branch: vcs.read().active_branch.clone(),
+                        drawer,
+                    }
+                },
+                ActiveDrawer::Calendar => rsx! {
+                    CalendarPanel {
+                        terrain: terrain.clone(),
+                        planting_zone_filter,
+                        show_plants,
+                        camera,
                         drawer,
                     }
                 },

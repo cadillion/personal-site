@@ -57,45 +57,57 @@ impl CameraState {
     }
 
     pub fn agrisolar_pool_view(terrain: &TerrainData) -> Self {
-        let y = terrain.height_at(52.0, 102.0);
+        let y = terrain.height_at(66.0, 124.0);
         Self {
-            target: Vec3::new(49.0, y + 2.5, 95.0),
-            yaw: -0.65,
-            pitch: 0.44,
-            distance: 38.0,
+            target: Vec3::new(62.0, y + 2.4, 120.0),
+            yaw: -0.62,
+            pitch: 0.42,
+            distance: 42.0,
             fov_deg: 46.0,
         }
     }
 
     pub fn rabbit_den_cutaway_view(terrain: &TerrainData) -> Self {
-        let y = terrain.height_at(-14.0, 74.0);
+        let y = terrain.height_at(-12.4, -22.6);
         Self {
-            target: Vec3::new(-14.0, y - 1.2, 74.0),
+            target: Vec3::new(-12.4, y - 1.2, -22.6),
             yaw: 0.55,
             pitch: 0.52,
-            distance: 26.0,
+            distance: 28.0,
             fov_deg: 46.0,
         }
     }
 
     pub fn prairie_bunds_view(terrain: &TerrainData) -> Self {
-        let y = terrain.height_at(25.0, 38.0);
+        let y = terrain.height_at(-10.0, 26.0);
         Self {
-            target: Vec3::new(25.0, y + 1.0, 38.0),
-            yaw: -0.18,
-            pitch: 0.55,
-            distance: 135.0,
+            target: Vec3::new(-10.0, y + 1.0, 26.0),
+            yaw: -0.35,
+            pitch: 0.56,
+            distance: 155.0,
             fov_deg: 46.0,
         }
     }
 
     pub fn shop_roundpen_view(terrain: &TerrainData) -> Self {
-        let y = terrain.height_at(-42.0, 2.0);
+        // Sweeping view framing 40x60 Shop, 60-ft Geodesic Aquaponic Walipini, NE Rabbit Den & East Roundpen
+        let y = terrain.height_at(-14.0, -7.0);
         Self {
-            target: Vec3::new(-44.0, y + 2.0, 2.0),
-            yaw: 0.45,
-            pitch: 0.48,
-            distance: 68.0,
+            target: Vec3::new(-14.0, y + 2.2, -6.0),
+            yaw: 0.42,
+            pitch: 0.44,
+            distance: 56.0,
+            fov_deg: 46.0,
+        }
+    }
+
+    pub fn focus_zone(x: f32, z: f32, distance: f32, terrain: &TerrainData) -> Self {
+        let y = terrain.height_at(x, z);
+        Self {
+            target: Vec3::new(x, y + 2.0, z),
+            yaw: -0.35,
+            pitch: 0.68,
+            distance,
             fov_deg: 46.0,
         }
     }

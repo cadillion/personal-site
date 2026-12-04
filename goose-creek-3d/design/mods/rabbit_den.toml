@@ -1,9 +1,10 @@
-# Subterranean / Bermed Underground Rabbit Den (toggle Cutaway / Underground mode to inspect)
+# Subterranean / Bermed Underground Rabbit Den (Relocated to NE Side of 40x60 Shop)
+# Cool summer afternoon shade + shop SW windbreak; toggle Cutaway / Underground mode to inspect
 enabled = true
-label = "Underground Rabbit Den (Earth-Sheltered Warren)"
-x = -14.0
-z = 74.0
-yaw_deg = 12.0
+label = "Underground Rabbit Den (Shop NE Shade)"
+x = -12.4
+z = -22.6
+yaw_deg = -7.5
 length_m = 8.5        # ~28 ft main chamber
 width_m = 4.2         # ~14 ft chamber width
 ceiling_height_m = 2.2

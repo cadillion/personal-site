@@ -170,51 +170,51 @@ impl BomReport {
 
                 items.push(BomItem {
                     category: "Passive-Solar Greenhouse".into(),
-                    item: "Walipini Excavation & North Earth Berm".into(),
-                    spec: "Cut-and-fill pit with perimeter French drain".into(),
+                    item: "Walipini Pit Excavation & Insulated Stem Wall".into(),
+                    spec: "3-ft sunken trench along Shop South wall + French drain + R-20 rigid foam".into(),
                     quantity: (exc_cy * 10.0).round() / 10.0,
                     unit: "cu yd".into(),
                     unit_cost_usd: 28.0,
                 });
                 items.push(BomItem {
                     category: "Passive-Solar Greenhouse".into(),
-                    item: "16mm Triple-Wall Polycarbonate Glazing".into(),
-                    spec: "UV-stabilized hail-resistant Wyoming wind-rated sheets".into(),
+                    item: "16mm Twin-Wall Polycarbonate Geodesic Glazing".into(),
+                    spec: "UV-stabilized hail-resistant curved sheets meeting Shop 14-ft eave".into(),
                     quantity: south_glazing_sqft.round(),
                     unit: "sq ft".into(),
                     unit_cost_usd: 8.75,
                 });
                 items.push(BomItem {
                     category: "Passive-Solar Greenhouse".into(),
-                    item: "Insulated North Wall & Retaining Stem".into(),
-                    spec: "CMU / ICF stem wall + R-30 framed north wall + foil".into(),
+                    item: "Shop-Wall Ledger Interface & Thermal Flashing".into(),
+                    spec: "Waterproof shop-wall tie-in, EPDM flashing & thermal insulation".into(),
                     quantity: north_wall_sqft.round(),
                     unit: "sq ft".into(),
-                    unit_cost_usd: 22.0,
+                    unit_cost_usd: 16.0,
                 });
                 items.push(BomItem {
                     category: "Passive-Solar Greenhouse".into(),
-                    item: "Timber Trusses & Cedar Framing".into(),
-                    spec: "40 psf snow-load engineered rafters @ 24 in O.C.".into(),
-                    quantity: (floor_sqft * 1.6).round(),
-                    unit: "bd ft".into(),
-                    unit_cost_usd: 3.4,
+                    item: "Galvanized Steel Geodesic Half-Tunnel Strut Frame".into(),
+                    spec: "Triangulated 10-bay geodesic arch ribs (115 mph WY wind / 45 psf snow)".into(),
+                    quantity: (floor_sqft * 1.4).round(),
+                    unit: "lbs".into(),
+                    unit_cost_usd: 3.8,
                 });
                 items.push(BomItem {
                     category: "Passive-Solar Greenhouse".into(),
-                    item: "55-Gal Thermal-Mass Water Barrels".into(),
-                    spec: "Matte-black HDPE drums stacked along north wall".into(),
+                    item: "Aquaponic Fish Heatsink Tanks & Hydronic Bed Radiators".into(),
+                    spec: "Matte-black 500-gal fish tanks (~1,500 gal) + PEX radiator loops + biofilter".into(),
                     quantity: g.thermal_water_barrels as f32,
-                    unit: "barrels".into(),
-                    unit_cost_usd: 45.0,
+                    unit: "100-gal eq".into(),
+                    unit_cost_usd: 145.0,
                 });
                 items.push(BomItem {
                     category: "Passive-Solar Greenhouse".into(),
-                    item: "Cedar Raised Beds + Compost Fill".into(),
-                    spec: format!("{} rows running full greenhouse length", g.raised_bed_rows),
-                    quantity: (g.raised_bed_rows as f32 * g.length_m * 0.85 * M_TO_FT).round(),
+                    item: "Aquaponic Gravel Grow Beds & Plumbing".into(),
+                    spec: format!("{} full-length 60-ft flood-and-drain grow beds + bell siphons", g.raised_bed_rows),
+                    quantity: (g.raised_bed_rows as f32 * g.length_m * 0.88 * M_TO_FT).round(),
                     unit: "lin ft".into(),
-                    unit_cost_usd: 24.0,
+                    unit_cost_usd: 26.0,
                 });
             }
             let subtotal = items.iter().map(|i| i.total_usd()).sum();
@@ -564,7 +564,7 @@ impl BomReport {
                 subtotal_usd: subtotal,
                 items,
                 highlight_metric: format!(
-                    "{} bunds · {:.0} gal/storm capture · {:.2} ac re-greening zone",
+                    "{} SW-facing bunds · {:.0} gal/storm capture · {:.2} ac re-greening",
                     count,
                     bund_capture_gallons_storm,
                     bund_regreened_sqft / 43560.0

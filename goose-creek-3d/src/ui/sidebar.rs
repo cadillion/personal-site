@@ -17,6 +17,7 @@ pub fn Sidebar(
     mut render_settings: Signal<RenderSettings>,
     mut show_parcel: Signal<bool>,
     mut show_mountains: Signal<bool>,
+    mut show_plants: Signal<bool>,
     mut day_of_year: Signal<u32>,
     mut local_hour: Signal<f32>,
     bom: BomReport,
@@ -55,7 +56,7 @@ pub fn Sidebar(
                     button { class: "btn small", onclick: move |_| { render_settings.write().cutaway_mode = false; camera.set(CameraState::agrisolar_pool_view(&t3)); }, "Agrisolar Pool" }
                     button { class: "btn small", onclick: move |_| { render_settings.write().cutaway_mode = true; camera.set(CameraState::rabbit_den_cutaway_view(&t4)); selected.set(Some(EntityId::RabbitDen)); }, "Rabbit Den (X-Ray)" }
                     button { class: "btn small", onclick: move |_| { render_settings.write().cutaway_mode = false; camera.set(CameraState::prairie_bunds_view(&t5)); }, "Prairie Bunds" }
-                    button { class: "btn small", onclick: move |_| { render_settings.write().cutaway_mode = false; camera.set(CameraState::shop_roundpen_view(&t6)); }, "Shop & Roundpen" }
+                    button { class: "btn small", onclick: move |_| { render_settings.write().cutaway_mode = false; camera.set(CameraState::shop_roundpen_view(&t6)); }, "Shop, Walipini & Pen" }
                     button { class: "btn small", onclick: move |_| { render_settings.write().cutaway_mode = false; camera.set(CameraState::top_down_plan()); }, "Top-Down Plan" }
                 }
             }
@@ -151,6 +152,14 @@ pub fn Sidebar(
                         }
                         "Cutaway / X-Ray"
                     }
+                    label { class: "check-label",
+                        input {
+                            r#type: "checkbox",
+                            checked: *show_plants.read(),
+                            onchange: move |e| show_plants.set(e.checked()),
+                        }
+                        "3D Plants & Guilds"
+                    }
                 }
             }
 
@@ -200,7 +209,7 @@ pub fn Sidebar(
                             onclick: move |e| e.stop_propagation(),
                             onchange: move |e| vcs.write().working_design.greenhouse.enabled = e.checked(),
                         }
-                        span { class: "mod-label", "Walipini Greenhouse" }
+                        span { class: "mod-label", "60-ft Geodesic Walipini" }
                     }
                     span { class: "mod-cost", "{format_usd(cat_cost(\"Passive-Solar Greenhouse\"))}" }
                 }
@@ -270,7 +279,7 @@ pub fn Sidebar(
                             onclick: move |e| e.stop_propagation(),
                             onchange: move |e| vcs.write().working_design.prairie_bunds.enabled = e.checked(),
                         }
-                        span { class: "mod-label", "Prairie Bunds ({d.prairie_bunds.bunds.len()})" }
+                        span { class: "mod-label", "SW-Facing Bunds ({d.prairie_bunds.bunds.len()})" }
                     }
                     span { class: "mod-cost", "{format_usd(cat_cost(\"Prairie Re-Greening Bunds\"))}" }
                 }
@@ -338,11 +347,11 @@ pub fn Sidebar(
                             }
                             div { class: "slider-row",
                                 div { class: "slider-header", span { "Length (ft)" } strong { "{d.greenhouse.length_m * 3.28084:.0} ft" } }
-                                input { r#type: "range", min: "6", max: "20", step: "0.5", value: "{d.greenhouse.length_m}", oninput: move |e| if let Ok(v) = e.value().parse() { vcs.write().working_design.greenhouse.length_m = v; } }
+                                input { r#type: "range", min: "6", max: "22", step: "0.5", value: "{d.greenhouse.length_m}", oninput: move |e| if let Ok(v) = e.value().parse() { vcs.write().working_design.greenhouse.length_m = v; } }
                             }
                             div { class: "slider-row",
-                                div { class: "slider-header", span { "Thermal Water Barrels" } strong { "{d.greenhouse.thermal_water_barrels}" } }
-                                input { r#type: "range", min: "4", max: "24", step: "1", value: "{d.greenhouse.thermal_water_barrels}", oninput: move |e| if let Ok(v) = e.value().parse() { vcs.write().working_design.greenhouse.thermal_water_barrels = v; } }
+                                div { class: "slider-header", span { "Aquaponic Heatsink (×100 gal)" } strong { "{d.greenhouse.thermal_water_barrels * 100} gal" } }
+                                input { r#type: "range", min: "5", max: "24", step: "1", value: "{d.greenhouse.thermal_water_barrels}", oninput: move |e| if let Ok(v) = e.value().parse() { vcs.write().working_design.greenhouse.thermal_water_barrels = v; } }
                             }
                         },
                         EntityId::AgrisolarPool => rsx! {
@@ -375,7 +384,7 @@ pub fn Sidebar(
                             }
                             div { class: "slider-row",
                                 div { class: "slider-header", span { "Position North/South (m)" } strong { "{d.rabbit_den.z:.1} m" } }
-                                input { r#type: "range", min: "-20", max: "130", step: "1", value: "{d.rabbit_den.z}", oninput: move |e| if let Ok(v) = e.value().parse() { vcs.write().working_design.rabbit_den.z = v; } }
+                                input { r#type: "range", min: "-50", max: "130", step: "1", value: "{d.rabbit_den.z}", oninput: move |e| if let Ok(v) = e.value().parse() { vcs.write().working_design.rabbit_den.z = v; } }
                             }
                             div { class: "slider-row",
                                 div { class: "slider-header", span { "Earth Overburden Cover" } strong { "{d.rabbit_den.earth_cover_m * 3.28084:.1} ft" } }
@@ -417,7 +426,7 @@ pub fn Sidebar(
                         EntityId::PrairieBunds => rsx! {
                             label { class: "check-label",
                                 input { r#type: "checkbox", checked: d.prairie_bunds.auto_align_contours, onchange: move |e| vcs.write().working_design.prairie_bunds.auto_align_contours = e.checked() }
-                                "Auto-Align to USGS Terrain Contours"
+                                "Blend SW Walls to USGS Contours"
                             }
                             label { class: "check-label",
                                 input { r#type: "checkbox", checked: d.prairie_bunds.show_moisture_plumes, onchange: move |e| vcs.write().working_design.prairie_bunds.show_moisture_plumes = e.checked() }

@@ -175,7 +175,7 @@ impl EntityId {
             EntityId::House => "2008 Custom Log Home",
             EntityId::Shop => "40x60 Detached Workshop",
             EntityId::Solarium => "Deck → Solarium",
-            EntityId::Greenhouse => "Passive-Solar Greenhouse",
+            EntityId::Greenhouse => "60-ft Geodesic Aquaponic Walipini",
             EntityId::Roundpen => "60-ft Roundpen",
             EntityId::RabbitDen => "Underground Rabbit Den",
             EntityId::AgrisolarPool => "Permaculture Pool + Agrisolar",

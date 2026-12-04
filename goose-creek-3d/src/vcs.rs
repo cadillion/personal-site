@@ -472,7 +472,7 @@ mod tests {
         assert!(design.agrisolar_pool.enabled);
         assert!(design.jungle_gym.enabled);
         assert!(design.prairie_bunds.enabled);
-        assert_eq!(design.prairie_bunds.bunds.len(), 18);
+        assert_eq!(design.prairie_bunds.bunds.len(), 22);
 
         let terrain = TerrainData::load_embedded();
         let h_house = terrain.raw_elevation_m(design.base.house.x, design.base.house.z);
@@ -512,9 +512,80 @@ mod tests {
 
         let merge_id = vcs.execute_merge("fork/max-regreen-solar", false).unwrap();
         assert!(vcs.commits.contains_key(&merge_id));
-        assert_eq!(vcs.working_design.prairie_bunds.bunds.len(), 24);
+        assert_eq!(vcs.working_design.prairie_bunds.bunds.len(), 28);
         assert_eq!(vcs.working_design.agrisolar_pool.panel_rows, 4);
         assert!((vcs.working_design.greenhouse.length_m - 14.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn masterplan_sync_plants_and_calendar_zones_build_cleanly() {
+        use crate::geometry::{build_scene, SceneBuildOptions};
+        use crate::planting::{
+            generate_masterplan_plants, planting_calendar_csv, planting_zones, point_in_polygon,
+            PlantingZoneFilter,
+        };
+
+        let design = PropertyDesign::from_repo_design();
+        let terrain = TerrainData::load_embedded();
+
+        // Tightened parcel boundary checks: stays north of South road (z <= 152), south of North creek easement (z >= -145),
+        // and inside neighbor field fences on both SW and SE corners
+        for pt in &terrain.gis.parcel_polygon_m {
+            assert!(pt[1] <= 152.0 && pt[1] >= -145.0, "parcel vertex {:?} crosses road or creek easement!", pt);
+        }
+
+        // Synced coordinates & orientation checks
+        assert!((design.greenhouse.yaw_deg - design.base.shop.yaw_deg).abs() < 0.01);
+        assert!((design.greenhouse.length_m - design.base.shop.length_m).abs() < 0.05);
+        assert!(design.rabbit_den.x > design.base.shop.x && design.rabbit_den.z < design.base.shop.z);
+        assert!(design.roundpen.x > design.base.shop.x + 20.0);
+        // Agrisolar Bio-Pool sits East of House near electrical hookup & well inside SE fence
+        assert!(design.agrisolar_pool.x > design.base.house.x + 25.0);
+        assert!(design.agrisolar_pool.z < 135.0);
+        assert!(point_in_polygon(design.agrisolar_pool.x, design.agrisolar_pool.z, &terrain.gis.parcel_polygon_m));
+        // Playground sits in sandy spot directly North of House, east of shop road & west of leach field
+        assert!(design.jungle_gym.z < design.base.house.z - 15.0 && design.jungle_gym.x > 25.0 && design.jungle_gym.x < 48.0);
+        // Every SW-facing bund sits strictly inside the tightened parcel boundary
+        for b in &design.prairie_bunds.bunds {
+            assert!(
+                point_in_polygon(b.x, b.z, &terrain.gis.parcel_polygon_m),
+                "bund at ({}, {}) outside tightened parcel!",
+                b.x,
+                b.z
+            );
+        }
+
+        // Every procedural plant sits strictly inside the corrected parcel boundary
+        let plants = generate_masterplan_plants(&terrain, &design);
+        assert!(plants.len() >= 100, "expected >=100 masterplan plants, got {}", plants.len());
+        for p in &plants {
+            assert!(
+                point_in_polygon(p.x, p.z, &terrain.gis.parcel_polygon_m),
+                "plant at ({}, {}) outside parcel!",
+                p.x,
+                p.z
+            );
+        }
+
+        // Planting calendar has all 6 zones and builds 3D terrain overlays within lean WebGL2 budget
+        assert_eq!(planting_zones().len(), 6);
+        assert!(planting_calendar_csv().contains("Ericameria nauseosa"));
+
+        let geom = build_scene(
+            &terrain,
+            &design,
+            SceneBuildOptions {
+                cutaway_mode: false,
+                show_parcel_boundary: true,
+                show_regional_mountains: true,
+                show_plants: true,
+                planting_zone_filter: PlantingZoneFilter::All,
+                selected: None,
+                measure_points: [None, None],
+            },
+        );
+        assert!(geom.opaque_verts.len() > 20_000 && geom.opaque_verts.len() < 180_000, "opaque_verts={}", geom.opaque_verts.len());
+        assert!(geom.transparent_verts.len() > 2_000 && geom.transparent_verts.len() < 80_000, "transparent_verts={}", geom.transparent_verts.len());
     }
 }
 

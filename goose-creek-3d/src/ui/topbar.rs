@@ -1,4 +1,5 @@
 use crate::bom::BomReport;
+use crate::planting::PlantingZoneFilter;
 use crate::renderer::RenderSettings;
 use crate::ui::{format_usd, ActiveDrawer, ToolMode};
 use crate::vcs::DesignVcs;
@@ -10,6 +11,7 @@ pub fn TopBar(
     mut tool_mode: Signal<ToolMode>,
     mut drawer: Signal<ActiveDrawer>,
     mut render_settings: Signal<RenderSettings>,
+    mut planting_zone_filter: Signal<PlantingZoneFilter>,
     mut measure_pts: Signal<[Option<glam::Vec3>; 2]>,
     bom: BomReport,
 ) -> Element {
@@ -22,6 +24,13 @@ pub fn TopBar(
     let current_tool = *tool_mode.read();
     let current_drawer = *drawer.read();
     let cutaway = render_settings.read().cutaway_mode;
+    let cal_btn_class = if current_drawer == ActiveDrawer::Calendar {
+        "btn green active"
+    } else if *planting_zone_filter.read() != PlantingZoneFilter::None {
+        "btn warn-active"
+    } else {
+        "btn"
+    };
 
     rsx! {
         header { class: "topbar",
@@ -86,6 +95,21 @@ pub fn TopBar(
             }
 
             div { class: "topbar-group",
+                button {
+                    class: "{cal_btn_class}",
+                    title: "Open Planting Calendar & highlight 3D broadcast mix zones",
+                    onclick: move |_| {
+                        if current_drawer == ActiveDrawer::Calendar {
+                            drawer.set(ActiveDrawer::None);
+                        } else {
+                            if *planting_zone_filter.read() == PlantingZoneFilter::None {
+                                planting_zone_filter.set(PlantingZoneFilter::All);
+                            }
+                            drawer.set(ActiveDrawer::Calendar);
+                        }
+                    },
+                    "Planting Calendar"
+                }
                 button {
                     class: if current_drawer == ActiveDrawer::Bom { "btn green active" } else { "btn green" },
                     onclick: move |_| {

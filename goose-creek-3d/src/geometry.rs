@@ -1,4 +1,7 @@
 use crate::model::{EntityId, PropertyDesign};
+use crate::planting::{
+    generate_masterplan_plants, planting_zones, point_in_polygon, PlantSpecies, PlantingZoneFilter,
+};
 use crate::terrain::TerrainData;
 use glam::{Mat4, Quat, Vec3};
 use std::f32::consts::PI;
@@ -299,6 +302,68 @@ impl SceneGeometry {
         self.push_box(rot, Vec3::ZERO, Vec3::new(thickness, thickness, len), color, mat_flag, false);
     }
 
+    pub fn push_cone(
+        &mut self,
+        base_center: Vec3,
+        radius: f32,
+        height: f32,
+        segments: usize,
+        yaw_rad: f32,
+        color: [f32; 4],
+    ) {
+        let apex = base_center + Vec3::Y * height;
+        for i in 0..segments {
+            let a0 = yaw_rad + (i as f32 / segments as f32) * 2.0 * PI;
+            let a1 = yaw_rad + ((i + 1) as f32 / segments as f32) * 2.0 * PI;
+            let p0 = base_center + Vec3::new(a0.cos() * radius, 0.0, a0.sin() * radius);
+            let p1 = base_center + Vec3::new(a1.cos() * radius, 0.0, a1.sin() * radius);
+            let n = (p1 - apex).cross(p0 - apex).normalize_or_zero().to_array();
+            self.push_tri(
+                Vertex { pos: p0.to_array(), normal: n, uv: [0.0, 0.0], color, mat_flag: 0.0 },
+                Vertex { pos: apex.to_array(), normal: n, uv: [0.0, 0.0], color, mat_flag: 0.0 },
+                Vertex { pos: p1.to_array(), normal: n, uv: [0.0, 0.0], color, mat_flag: 0.0 },
+                false,
+            );
+        }
+    }
+
+    pub fn push_faceted_dome(
+        &mut self,
+        center: Vec3,
+        rx: f32,
+        ry: f32,
+        rz: f32,
+        segments: usize,
+        yaw_rad: f32,
+        color: [f32; 4],
+    ) {
+        let top = center + Vec3::new(0.0, ry, 0.0);
+        let bot = center - Vec3::new(0.0, ry * 0.52, 0.0);
+        for i in 0..segments {
+            let a0 = yaw_rad + (i as f32 / segments as f32) * 2.0 * PI;
+            let a1 = yaw_rad + ((i + 1) as f32 / segments as f32) * 2.0 * PI;
+            let p0 = center + Vec3::new(a0.cos() * rx, 0.0, a0.sin() * rz);
+            let p1 = center + Vec3::new(a1.cos() * rx, 0.0, a1.sin() * rz);
+
+            let n_up = (p1 - top).cross(p0 - top).normalize_or_zero().to_array();
+            self.push_tri(
+                Vertex { pos: p0.to_array(), normal: n_up, uv: [0.0, 0.0], color, mat_flag: 0.0 },
+                Vertex { pos: top.to_array(), normal: n_up, uv: [0.0, 0.0], color, mat_flag: 0.0 },
+                Vertex { pos: p1.to_array(), normal: n_up, uv: [0.0, 0.0], color, mat_flag: 0.0 },
+                false,
+            );
+
+            let shade = [color[0] * 0.82, color[1] * 0.82, color[2] * 0.82, color[3]];
+            let n_dn = (p0 - bot).cross(p1 - bot).normalize_or_zero().to_array();
+            self.push_tri(
+                Vertex { pos: p1.to_array(), normal: n_dn, uv: [0.0, 0.0], color: shade, mat_flag: 0.0 },
+                Vertex { pos: bot.to_array(), normal: n_dn, uv: [0.0, 0.0], color: shade, mat_flag: 0.0 },
+                Vertex { pos: p0.to_array(), normal: n_dn, uv: [0.0, 0.0], color: shade, mat_flag: 0.0 },
+                false,
+            );
+        }
+    }
+
     pub fn add_pick_box(&mut self, entity: EntityId, center: Vec3, half_extents: Vec3) {
         self.pick_boxes.push(PickBox {
             entity,
@@ -313,6 +378,8 @@ pub struct SceneBuildOptions {
     pub cutaway_mode: bool,
     pub show_parcel_boundary: bool,
     pub show_regional_mountains: bool,
+    pub show_plants: bool,
+    pub planting_zone_filter: PlantingZoneFilter,
     pub selected: Option<EntityId>,
     pub measure_points: [Option<Vec3>; 2],
 }
@@ -355,6 +422,13 @@ pub fn build_scene(
         build_prairie_bunds(&mut g, terrain, design, opts.selected);
     }
 
+    if opts.show_plants {
+        build_masterplan_plants_and_features(&mut g, terrain, design);
+    }
+    if opts.planting_zone_filter != PlantingZoneFilter::None {
+        build_planting_zone_overlays(&mut g, terrain, opts.planting_zone_filter);
+    }
+
     build_measurement_overlay(&mut g, opts.measure_points);
 
     g
@@ -387,15 +461,15 @@ fn build_local_terrain(
             let y = dem.heights_m[iz * n + ix] - terrain.datum_m;
             let normal = terrain.normal_at(x, z);
 
-            // Compute re-greening moisture plume factor from active prairie bunds
+            // Compute re-greening moisture plume factor from active SW-facing prairie bunds
             let mut greening = 0.0_f32;
             if design.prairie_bunds.enabled && design.prairie_bunds.show_moisture_plumes {
                 for b in &design.prairie_bunds.bunds {
-                    let dx = x - b.x;
-                    let dz = z - b.z;
-                    // Plume spreads inside basin and downhill (north, -z)
-                    let dist = (dx * dx + (dz + b.radius_m * 0.65).powi(2)).sqrt();
-                    let influence = (1.0 - dist / (b.radius_m * 2.1)).clamp(0.0, 1.0);
+                    let dx = x - (b.x + b.radius_m * 0.45);
+                    let dz = z - (b.z - b.radius_m * 0.45);
+                    // Plume spreads inside leeward NE basin behind each SW-facing berm wall
+                    let dist = (dx * dx + dz * dz).sqrt();
+                    let influence = (1.0 - dist / (b.radius_m * 2.15)).clamp(0.0, 1.0);
                     greening = greening.max(influence);
                 }
             }
@@ -911,89 +985,211 @@ fn build_greenhouse(
     selected: Option<EntityId>,
 ) {
     let gh = &design.greenhouse;
-    let gy = terrain.height_at(gh.x, gh.z);
-    let xform = Mat4::from_translation(Vec3::new(gh.x, gy - gh.berm_depth_m * 0.5, gh.z))
+    // Anchor base elevation smoothly to Shop ground grade when flush-attached so eave aligns cleanly!
+    let shop_dist = ((gh.x - design.base.shop.x).powi(2) + (gh.z - design.base.shop.z).powi(2)).sqrt();
+    let gy = if shop_dist < 14.0 {
+        terrain.height_at(design.base.shop.x, design.base.shop.z)
+    } else {
+        terrain.height_at(gh.x, gh.z)
+    };
+    let pit_y = gy - gh.berm_depth_m * 0.55;
+    let xform = Mat4::from_translation(Vec3::new(gh.x, pit_y, gh.z))
         * Mat4::from_rotation_y(-gh.yaw_deg.to_radians());
     let hi = selected == Some(EntityId::Greenhouse);
 
-    let wall_col = if hi { [0.82, 0.72, 0.52, 1.0] } else { [0.56, 0.50, 0.42, 1.0] };
-    let cedar = [0.62, 0.40, 0.22, 1.0];
-    let poly_glass = [0.76, 0.92, 0.96, 0.44];
+    let strut_col = if hi {
+        [0.98, 0.78, 0.28, 1.0]
+    } else {
+        [0.72, 0.76, 0.80, 1.0] // galvanized steel geodesic struts
+    };
+    let stem_col = [0.46, 0.44, 0.41, 1.0];
+    let cedar = [0.60, 0.39, 0.21, 1.0];
+    let copper_pipe = [0.80, 0.46, 0.24, 1.0];
+    let poly_glass = [0.76, 0.93, 0.97, 0.38];
 
-    // Sunken thermal floor + north insulated stem/wall
-    g.push_box(xform, Vec3::new(0.0, 0.1, 0.0), Vec3::new(gh.length_m, 0.2, gh.width_m), [0.36, 0.34, 0.32, 1.0], 4.0, false);
+    let half_l = gh.length_m * 0.5;
+    let half_w = gh.width_m * 0.5;
+    let knee_h = 0.82 + gh.berm_depth_m * 0.45;
+    let top_h = gh.ridge_height_m + gh.berm_depth_m * 0.55;
+
+    // Sunken Walipini thermal floor slab & insulated perimeter stem walls
     g.push_box(
         xform,
-        Vec3::new(0.0, gh.ridge_height_m * 0.5, -gh.width_m * 0.5 + 0.18),
-        Vec3::new(gh.length_m, gh.ridge_height_m, 0.36),
-        wall_col,
+        Vec3::new(0.0, 0.10, 0.0),
+        Vec3::new(gh.length_m, 0.20, gh.width_m),
+        [0.34, 0.34, 0.33, 1.0],
+        4.0,
+        false,
+    );
+    // Insulated ledger / thermal interface strip flush along the shop's south wall
+    g.push_box(
+        xform,
+        Vec3::new(0.0, top_h * 0.5, -half_w + 0.10),
+        Vec3::new(gh.length_m, top_h, 0.20),
+        [0.52, 0.50, 0.46, 1.0],
         0.0,
         false,
     );
-    // North earth berm backing
+    // Low south insulated retaining stem wall
     g.push_box(
         xform,
-        Vec3::new(0.0, gh.ridge_height_m * 0.30, -gh.width_m * 0.5 - 0.9),
-        Vec3::new(gh.length_m + 1.2, gh.ridge_height_m * 0.55, 1.8),
-        [0.42, 0.46, 0.32, 1.0],
+        Vec3::new(0.0, knee_h * 0.5, half_w - 0.12),
+        Vec3::new(gh.length_m, knee_h, 0.24),
+        stem_col,
         0.0,
         false,
     );
 
-    // Matte-black 55-gal thermal water barrels along north wall
-    let barrels = gh.thermal_water_barrels.clamp(2, 24) as usize;
-    for i in 0..barrels {
-        let bx = -gh.length_m * 0.44 + (i as f32 / (barrels - 1).max(1) as f32) * (gh.length_m * 0.88);
-        let p = xform.transform_point3(Vec3::new(bx, 0.2, -gh.width_m * 0.5 + 0.72));
-        g.push_cylinder(p, 0.29, 0.92, 8, [0.12, 0.14, 0.16, 1.0], 4.0, false);
+    // === AQUAPONIC THERMAL-MASS FISH TANKS (~1,500 gal: 3 x 500-gal matte-black tanks along Shop wall) ===
+    let tank_count = ((gh.thermal_water_barrels + 4) / 5).clamp(2, 5) as usize;
+    let tank_r = (gh.width_m * 0.20).clamp(0.72, 1.05);
+    let tank_h = 1.15;
+    for i in 0..tank_count {
+        let tx = -half_l * 0.72 + (i as f32 / (tank_count - 1).max(1) as f32) * (gh.length_m * 0.72);
+        let tz = -half_w + 0.24 + tank_r + 0.15;
+        let wp = xform.transform_point3(Vec3::new(tx, 0.20, tz));
+        // Matte-black thermal-mass tank body
+        g.push_cylinder(wp, tank_r, tank_h, 12, [0.11, 0.13, 0.16, 1.0], 4.0, false);
+        // Live aquaponic water disk inside tank
+        g.push_cylinder(
+            wp + Vec3::Y * (tank_h - 0.04),
+            tank_r * 0.90,
+            0.06,
+            12,
+            [0.14, 0.62, 0.68, 1.0],
+            4.0,
+            false,
+        );
     }
 
-    // Raised beds with lush crops inside
-    let rows = gh.raised_bed_rows.clamp(1, 5);
+    // Raised aquaponic gravel grow beds + hydronic radiator loop pipes
+    let rows = gh.raised_bed_rows.clamp(1, 3);
+    let bed_z_start = -half_w + 2.0 * tank_r + 0.85;
+    let bed_z_end = half_w - 0.65;
     for r in 0..rows {
-        let rz = -gh.width_m * 0.16 + r as f32 * ((gh.width_m * 0.56) / rows.max(1) as f32);
-        g.push_box(xform, Vec3::new(0.0, 0.45, rz), Vec3::new(gh.length_m * 0.86, 0.55, 0.85), cedar, 4.0, false);
-        g.push_box(xform, Vec3::new(0.0, 0.82, rz), Vec3::new(gh.length_m * 0.82, 0.26, 0.72), [0.22, 0.62, 0.25, 1.0], 4.0, false);
+        let frac = if rows == 1 { 0.5 } else { r as f32 / (rows - 1) as f32 };
+        let rz = bed_z_start + frac * (bed_z_end - bed_z_start).max(0.5);
+        g.push_box(
+            xform,
+            Vec3::new(0.0, 0.52, rz),
+            Vec3::new(gh.length_m * 0.88, 0.64, 0.82),
+            cedar,
+            4.0,
+            false,
+        );
+        // Lush winter greens / strawberries / perennial herbs canopy
+        g.push_box(
+            xform,
+            Vec3::new(0.0, 0.94, rz),
+            Vec3::new(gh.length_m * 0.84, 0.26, 0.70),
+            [0.20, 0.64, 0.28, 1.0],
+            4.0,
+            false,
+        );
+        // Copper/hydronic thermal radiator header running beneath grow bed
+        let p_a = xform.transform_point3(Vec3::new(-half_l * 0.86, 0.30, rz - 0.44));
+        let p_b = xform.transform_point3(Vec3::new(half_l * 0.86, 0.30, rz - 0.44));
+        g.push_beam(p_a, p_b, 0.09, copper_pipe, 4.0);
     }
 
-    // Timber rafters & south polycarbonate glazing (peel roof back in cutaway mode)
+    // === GEODESIC HALF-TUNNEL VAULT MEETING SHOP SOUTH WALL ===
     if !cutaway_mode {
-        let bays = 6;
-        let south_eave_h = 1.35;
-        for i in 0..=bays {
-            let rx = -gh.length_m * 0.5 + i as f32 * (gh.length_m / bays as f32);
-            let p_top = xform.transform_point3(Vec3::new(rx, gh.ridge_height_m, -gh.width_m * 0.5 + 0.2));
-            let p_eave = xform.transform_point3(Vec3::new(rx, south_eave_h, gh.width_m * 0.5));
-            let p_bot = xform.transform_point3(Vec3::new(rx, 0.2, gh.width_m * 0.5));
-            g.push_beam(p_top, p_eave, 0.13, cedar, 0.0);
-            g.push_beam(p_eave, p_bot, 0.13, cedar, 0.0);
+        let bays = 10usize;
+        let arc_segs = 6usize;
+        let arch_pt = |bx: f32, seg: usize| -> Vec3 {
+            let theta = (seg as f32 / arc_segs as f32) * (PI * 0.5);
+            let z = -half_w + gh.width_m * theta.sin();
+            let y = knee_h + (top_h - knee_h) * theta.cos();
+            xform.transform_point3(Vec3::new(bx, y, z))
+        };
+
+        // Precompute geodesic node grid (bays+1) x (arc_segs+1)
+        let mut nodes: Vec<Vec<Vec3>> = Vec::with_capacity(bays + 1);
+        for b in 0..=bays {
+            let bx = -half_l + (b as f32 / bays as f32) * gh.length_m;
+            let mut rib = Vec::with_capacity(arc_segs + 1);
+            for s in 0..=arc_segs {
+                rib.push(arch_pt(bx, s));
+            }
+            nodes.push(rib);
         }
-        // Sloped south polycarbonate roof
-        let rn = xform
-            .transform_vector3(Vec3::new(0.0, gh.width_m, gh.ridge_height_m - south_eave_h).normalize())
-            .normalize();
-        let q = [
-            Vec3::new(gh.length_m * 0.5, south_eave_h, gh.width_m * 0.5),
-            Vec3::new(-gh.length_m * 0.5, south_eave_h, gh.width_m * 0.5),
-            Vec3::new(-gh.length_m * 0.5, gh.ridge_height_m, -gh.width_m * 0.5 + 0.2),
-            Vec3::new(gh.length_m * 0.5, gh.ridge_height_m, -gh.width_m * 0.5 + 0.2),
-        ]
-        .map(|p| Vertex {
-            pos: xform.transform_point3(p).to_array(),
-            normal: rn.to_array(),
-            uv: [0.0, 0.0],
-            color: poly_glass,
-            mat_flag: 3.0,
-        });
-        g.push_quad(q[0], q[1], q[2], q[3], true);
-        // South knee glazing wall
-        g.push_box(xform, Vec3::new(0.0, south_eave_h * 0.5, gh.width_m * 0.5), Vec3::new(gh.length_m, south_eave_h, 0.08), poly_glass, 3.0, true);
+
+        // Emit curved ribs, longitudinal purlins, triangulated geodesic diagonal struts, and glazing panels
+        for b in 0..=bays {
+            for s in 0..arc_segs {
+                // Curved arch rib segment
+                g.push_beam(nodes[b][s], nodes[b][s + 1], 0.09, strut_col, 0.0);
+            }
+            if b < bays {
+                for s in 0..=arc_segs {
+                    // Longitudinal purlin
+                    g.push_beam(nodes[b][s], nodes[b + 1][s], 0.075, strut_col, 0.0);
+                }
+                for s in 0..arc_segs {
+                    // Alternating triangulated geodesic diagonal strut!
+                    if (b + s) % 2 == 0 {
+                        g.push_beam(nodes[b][s], nodes[b + 1][s + 1], 0.065, strut_col, 0.0);
+                    } else {
+                        g.push_beam(nodes[b + 1][s], nodes[b][s + 1], 0.065, strut_col, 0.0);
+                    }
+
+                    // Translucent curved twin-wall polycarbonate glazing facet
+                    let p00 = nodes[b][s];
+                    let p10 = nodes[b + 1][s];
+                    let p11 = nodes[b + 1][s + 1];
+                    let p01 = nodes[b][s + 1];
+                    let n = (p10 - p00).cross(p01 - p00).normalize_or_zero().to_array();
+                    g.push_quad(
+                        Vertex { pos: p00.to_array(), normal: n, uv: [0.0, 0.0], color: poly_glass, mat_flag: 3.0 },
+                        Vertex { pos: p01.to_array(), normal: n, uv: [0.0, 0.0], color: poly_glass, mat_flag: 3.0 },
+                        Vertex { pos: p11.to_array(), normal: n, uv: [0.0, 0.0], color: poly_glass, mat_flag: 3.0 },
+                        Vertex { pos: p10.to_array(), normal: n, uv: [0.0, 0.0], color: poly_glass, mat_flag: 3.0 },
+                        true,
+                    );
+                }
+            }
+        }
+
+        // Glazed geodesic end-walls (West & East quarter-ellipse caps) + East access door frame
+        for (end_idx, sign) in [(0usize, -1.0_f32), (bays, 1.0_f32)] {
+            let ex = sign * half_l;
+            let corner_bot = xform.transform_point3(Vec3::new(ex, knee_h, -half_w));
+            let end_n = xform.transform_vector3(Vec3::new(sign, 0.0, 0.0)).normalize().to_array();
+            for s in 0..arc_segs {
+                let a = nodes[end_idx][s];
+                let b = nodes[end_idx][s + 1];
+                g.push_tri(
+                    Vertex { pos: corner_bot.to_array(), normal: end_n, uv: [0.0, 0.0], color: poly_glass, mat_flag: 3.0 },
+                    Vertex { pos: a.to_array(), normal: end_n, uv: [0.0, 0.0], color: poly_glass, mat_flag: 3.0 },
+                    Vertex { pos: b.to_array(), normal: end_n, uv: [0.0, 0.0], color: poly_glass, mat_flag: 3.0 },
+                    true,
+                );
+            }
+            // End-wall stem base
+            g.push_box(
+                xform,
+                Vec3::new(ex, knee_h * 0.5, 0.0),
+                Vec3::new(0.20, knee_h, gh.width_m),
+                stem_col,
+                0.0,
+                false,
+            );
+        }
+        // Framed East entry door on the east end-wall
+        g.push_box(
+            xform,
+            Vec3::new(half_l + 0.05, 1.25, 0.25),
+            Vec3::new(0.10, 2.1, 1.05),
+            [0.36, 0.42, 0.48, 1.0],
+            0.0,
+            false,
+        );
     }
 
     g.add_pick_box(
         EntityId::Greenhouse,
-        Vec3::new(gh.x, gy + gh.ridge_height_m * 0.4, gh.z),
-        Vec3::new(gh.length_m * 0.55, gh.ridge_height_m * 0.6, gh.width_m * 0.65),
+        Vec3::new(gh.x, gy + gh.ridge_height_m * 0.45, gh.z),
+        Vec3::new(gh.length_m * 0.55, gh.ridge_height_m * 0.65, gh.width_m * 0.65),
     );
 }
 
@@ -1380,18 +1576,31 @@ fn build_prairie_bunds(
 ) {
     let pb = &design.prairie_bunds;
     let hi = selected == Some(EntityId::PrairieBunds);
-    let berm_col = if hi { [0.85, 0.72, 0.35, 1.0] } else { [0.56, 0.45, 0.32, 1.0] };
-    let basin_col = [0.22, 0.56, 0.26, 1.0];
+    let berm_col = if hi { [0.90, 0.75, 0.34, 1.0] } else { [0.58, 0.45, 0.31, 1.0] };
+    let basin_col = [0.22, 0.58, 0.26, 1.0];
+
+    // Southwest prevailing wind / masterplan orientation: (-0.707, +0.707) -> +135 deg (+3*PI/4)
+    let sw_angle = 0.75 * PI;
 
     for bund in &pb.bunds {
-        // Compute uphill direction so the half-moon horns open UPHILL (catching runoff!)
-        let up = if pb.auto_align_contours {
-            terrain.uphill_dir(bund.x, bund.z)
+        // Curved earthen berm wall faces Southwest (225 deg compass) to deflect 60-75 mph SW gusts
+        // and shelter the leeward NE planting basin, with subtle local contour blending when enabled.
+        let wall_angle = if pb.auto_align_contours {
+            let up = terrain.uphill_dir(bund.x, bund.z);
+            let up_ang = up.y.atan2(up.x);
+            let mut delta = up_ang - sw_angle;
+            while delta > PI {
+                delta -= 2.0 * PI;
+            }
+            while delta < -PI {
+                delta += 2.0 * PI;
+            }
+            sw_angle + delta.clamp(-0.22, 0.22)
         } else {
-            glam::Vec2::new(0.0, 1.0)
+            sw_angle
         };
-        // Downhill direction is -up; berm sits along the downhill semi-circle arc!
-        let down_angle = (-up.y).atan2(-up.x);
+
+        let wall_dir = glam::Vec2::new(wall_angle.cos(), wall_angle.sin());
         let segs = 12;
         let r = bund.radius_m;
         let h = bund.berm_height_m;
@@ -1399,11 +1608,11 @@ fn build_prairie_bunds(
         for i in 0..segs {
             let t0 = -0.5 + i as f32 / segs as f32;
             let t1 = -0.5 + (i + 1) as f32 / segs as f32;
-            let a0 = down_angle + t0 * PI;
-            let a1 = down_angle + t1 * PI;
-            // Taper height near the two uphill horns
-            let taper0 = (1.0 - (t0 * 2.0).abs().powi(2)).max(0.2);
-            let taper1 = (1.0 - (t1 * 2.0).abs().powi(2)).max(0.2);
+            let a0 = wall_angle + t0 * PI;
+            let a1 = wall_angle + t1 * PI;
+            // Taper berm height gracefully toward the NW and SE wing tips
+            let taper0 = (1.0 - (t0 * 2.0).abs().powi(2)).max(0.24);
+            let taper1 = (1.0 - (t1 * 2.0).abs().powi(2)).max(0.24);
 
             let p0 = Vec3::new(bund.x + a0.cos() * r, 0.0, bund.z + a0.sin() * r);
             let p1 = Vec3::new(bund.x + a1.cos() * r, 0.0, bund.z + a1.sin() * r);
@@ -1412,15 +1621,17 @@ fn build_prairie_bunds(
 
             let v0 = Vec3::new(p0.x, y0 + h * taper0, p0.z);
             let v1 = Vec3::new(p1.x, y1 + h * taper1, p1.z);
-            g.push_beam(v0, v1, h * 1.45, berm_col, 0.0);
+            g.push_beam(v0, v1, h * 1.55, berm_col, 0.0);
         }
 
-        // Lush re-greening catchment disc sitting just inside the crescent
-        let cy = terrain.height_at(bund.x, bund.z);
+        // Lush leeward planting basin nestled directly behind (NE of) the SW-facing bund wall
+        let bx = bund.x - wall_dir.x * r * 0.22;
+        let bz = bund.z - wall_dir.y * r * 0.22;
+        let cy = terrain.height_at(bx, bz);
         g.push_cylinder(
-            Vec3::new(bund.x - up.x * r * 0.25, cy + 0.04, bund.z - up.y * r * 0.25),
-            r * 0.72,
-            0.12,
+            Vec3::new(bx, cy + 0.05, bz),
+            r * 0.74,
+            0.14,
             10,
             basin_col,
             0.0,
@@ -1433,6 +1644,273 @@ fn build_prairie_bunds(
         let cz = pb.bunds.iter().map(|b| b.z).sum::<f32>() / pb.bunds.len() as f32;
         let cy = terrain.height_at(cx, cz);
         g.add_pick_box(EntityId::PrairieBunds, Vec3::new(cx, cy + 1.0, cz), Vec3::new(14.0, 2.5, 14.0));
+    }
+}
+
+fn build_masterplan_plants_and_features(
+    g: &mut SceneGeometry,
+    terrain: &TerrainData,
+    design: &PropertyDesign,
+) {
+    let trunk_pine = [0.38, 0.24, 0.14, 1.0];
+    let trunk_wood = [0.42, 0.30, 0.19, 1.0];
+
+    for p in generate_masterplan_plants(terrain, design) {
+        let gy = terrain.height_at(p.x, p.z) - 0.08;
+        let base = Vec3::new(p.x, gy, p.z);
+        match p.species {
+            PlantSpecies::PonderosaPine => {
+                // Tall 2-tier Ponderosa Pine conifer
+                g.push_cylinder(base, p.radius_m * 0.14, p.height_m * 0.38, 5, trunk_pine, 0.0, false);
+                g.push_cone(
+                    base + Vec3::Y * (p.height_m * 0.26),
+                    p.radius_m,
+                    p.height_m * 0.52,
+                    6,
+                    p.yaw_rad,
+                    [0.13, 0.31, 0.16, 1.0],
+                );
+                g.push_cone(
+                    base + Vec3::Y * (p.height_m * 0.54),
+                    p.radius_m * 0.72,
+                    p.height_m * 0.46,
+                    6,
+                    p.yaw_rad + 0.5,
+                    [0.16, 0.36, 0.19, 1.0],
+                );
+            }
+            PlantSpecies::RockyMtnJuniper => {
+                // Dense silvery-blue cedar/juniper snow-catch cone
+                g.push_cylinder(base, p.radius_m * 0.14, p.height_m * 0.22, 5, trunk_wood, 0.0, false);
+                g.push_cone(
+                    base + Vec3::Y * (p.height_m * 0.14),
+                    p.radius_m,
+                    p.height_m * 0.86,
+                    6,
+                    p.yaw_rad,
+                    [0.18, 0.36, 0.27, 1.0],
+                );
+            }
+            PlantSpecies::CaraganaShrub => {
+                // Siberian Peashrub N-fixing upright windbreak dome
+                g.push_cylinder(base, 0.12, p.height_m * 0.30, 5, trunk_wood, 0.0, false);
+                g.push_faceted_dome(
+                    base + Vec3::Y * (p.height_m * 0.58),
+                    p.radius_m,
+                    p.height_m * 0.46,
+                    p.radius_m * 0.92,
+                    6,
+                    p.yaw_rad,
+                    [0.27, 0.48, 0.21, 1.0],
+                );
+            }
+            PlantSpecies::BuffaloberrySaltbush => {
+                // Silver Buffaloberry / Fourwing Saltbush sage-silver thorny shrub
+                g.push_faceted_dome(
+                    base + Vec3::Y * (p.height_m * 0.52),
+                    p.radius_m,
+                    p.height_m * 0.48,
+                    p.radius_m,
+                    6,
+                    p.yaw_rad,
+                    [0.42, 0.55, 0.44, 1.0],
+                );
+            }
+            PlantSpecies::RubberRabbitbrush => {
+                // Ericameria nauseosa: sage-gray base topped by unmistakable golden-ochre bloom crown!
+                g.push_faceted_dome(
+                    base + Vec3::Y * (p.height_m * 0.36),
+                    p.radius_m * 0.95,
+                    p.height_m * 0.34,
+                    p.radius_m * 0.95,
+                    6,
+                    p.yaw_rad,
+                    [0.44, 0.52, 0.40, 1.0],
+                );
+                g.push_faceted_dome(
+                    base + Vec3::Y * (p.height_m * 0.72),
+                    p.radius_m * 0.82,
+                    p.height_m * 0.32,
+                    p.radius_m * 0.82,
+                    6,
+                    p.yaw_rad + 0.52,
+                    [0.86, 0.67, 0.14, 1.0],
+                );
+            }
+            PlantSpecies::FoodForestTree => {
+                // Broad fruiting Mulberry / Bur Oak / Honey Locust overstory
+                g.push_cylinder(base, p.radius_m * 0.14, p.height_m * 0.44, 6, trunk_wood, 0.0, false);
+                g.push_faceted_dome(
+                    base + Vec3::Y * (p.height_m * 0.66),
+                    p.radius_m,
+                    p.height_m * 0.36,
+                    p.radius_m * 0.95,
+                    7,
+                    p.yaw_rad,
+                    [0.21, 0.49, 0.21, 1.0],
+                );
+                g.push_faceted_dome(
+                    base + Vec3::new(p.yaw_rad.cos() * 0.6, p.height_m * 0.78, p.yaw_rad.sin() * 0.6),
+                    p.radius_m * 0.72,
+                    p.height_m * 0.26,
+                    p.radius_m * 0.72,
+                    6,
+                    p.yaw_rad + 0.8,
+                    [0.26, 0.56, 0.25, 1.0],
+                );
+            }
+            PlantSpecies::BerryShrub => {
+                // Saskatoon / Seabuckthorn / Currant / Haskap guild understory
+                g.push_faceted_dome(
+                    base + Vec3::Y * (p.height_m * 0.48),
+                    p.radius_m,
+                    p.height_m * 0.46,
+                    p.radius_m * 0.92,
+                    6,
+                    p.yaw_rad,
+                    [0.24, 0.56, 0.28, 1.0],
+                );
+            }
+        }
+    }
+
+    // === 3 INSULATED BEEHIVES (~760 ft NNE of East-of-House Bio-Pool, facing SE in sheltered forage pocket) ===
+    let hive_center = (94.0_f32, -106.0_f32);
+    let hive_y = terrain.height_at(hive_center.0, hive_center.1);
+    let hive_xform = Mat4::from_translation(Vec3::new(hive_center.0, hive_y, hive_center.1))
+        * Mat4::from_rotation_y(-45.0_f32.to_radians());
+    for dx in [-1.5_f32, 0.0, 1.5] {
+        // Hive stand + Langstroth insulated box + pitched snow roof
+        g.push_box(hive_xform, Vec3::new(dx, 0.25, 0.0), Vec3::new(0.75, 0.5, 0.85), [0.38, 0.28, 0.18, 1.0], 0.0, false);
+        g.push_box(hive_xform, Vec3::new(dx, 0.92, 0.0), Vec3::new(0.65, 0.95, 0.72), [0.92, 0.72, 0.20, 1.0], 0.0, false);
+        g.push_box(hive_xform, Vec3::new(dx, 1.48, 0.0), Vec3::new(0.80, 0.16, 0.86), [0.22, 0.34, 0.24, 1.0], 0.0, false);
+    }
+
+    // === 3-SIDED LOAFING BARN (SW-sheltered at -52, 52, open East face) ===
+    {
+        let (bx, bz) = (-52.0_f32, 52.0_f32);
+        let by = terrain.height_at(bx, bz);
+        let bxf = Mat4::from_translation(Vec3::new(bx, by, bz))
+            * Mat4::from_rotation_y(12.0_f32.to_radians());
+        let wood = [0.56, 0.40, 0.25, 1.0];
+        let roof = [0.64, 0.26, 0.18, 1.0];
+        // Back wall (West), North wall, South wall, shed roof
+        g.push_box(bxf, Vec3::new(-2.6, 1.45, 0.0), Vec3::new(0.24, 2.9, 9.5), wood, 0.0, false);
+        g.push_box(bxf, Vec3::new(0.0, 1.65, -4.7), Vec3::new(5.2, 3.3, 0.24), wood, 0.0, false);
+        g.push_box(bxf, Vec3::new(0.0, 1.65, 4.7), Vec3::new(5.2, 3.3, 0.24), wood, 0.0, false);
+        let rxf = bxf * Mat4::from_translation(Vec3::new(0.0, 3.35, 0.0)) * Mat4::from_rotation_z(8.0_f32.to_radians());
+        g.push_box(rxf, Vec3::ZERO, Vec3::new(6.2, 0.18, 10.4), roof, 0.0, false);
+    }
+
+    // === LEEWARD BUCK PEN (Downwind East at 84, 48) ===
+    {
+        let (kx, kz) = (84.0_f32, 48.0_f32);
+        let ky = terrain.height_at(kx, kz);
+        let kxf = Mat4::from_translation(Vec3::new(kx, ky, kz));
+        let post = [0.44, 0.32, 0.22, 1.0];
+        let corners = [
+            Vec3::new(-6.0, 0.0, -4.0),
+            Vec3::new(6.0, 0.0, -4.0),
+            Vec3::new(6.0, 0.0, 4.0),
+            Vec3::new(-6.0, 0.0, 4.0),
+        ];
+        for i in 0..4 {
+            let a = kxf.transform_point3(corners[i]);
+            let b = kxf.transform_point3(corners[(i + 1) % 4]);
+            g.push_cylinder(a, 0.10, 1.75, 5, post, 0.0, false);
+            g.push_beam(a + Vec3::Y * 0.65, b + Vec3::Y * 0.65, 0.09, post, 0.0);
+            g.push_beam(a + Vec3::Y * 1.45, b + Vec3::Y * 1.45, 0.09, post, 0.0);
+        }
+        // Small buck shelter roof on west end
+        g.push_box(kxf, Vec3::new(-4.4, 1.25, 0.0), Vec3::new(2.8, 2.3, 3.6), [0.52, 0.39, 0.26, 1.0], 0.0, false);
+    }
+}
+
+/// Render crisp terrain-draped translucent highlight polygons + glowing perimeter ribbons
+/// for whichever broadcast mix / planting calendar zone(s) are currently selected.
+fn build_planting_zone_overlays(
+    g: &mut SceneGeometry,
+    terrain: &TerrainData,
+    filter: PlantingZoneFilter,
+) {
+    let parcel = &terrain.gis.parcel_polygon_m;
+    let cell = 4.5_f32;
+
+    for zone in planting_zones() {
+        if !filter.includes(zone.id) {
+            continue;
+        }
+        for poly in &zone.polygons {
+            if poly.len() < 3 {
+                continue;
+            }
+            let mut min_x = f32::INFINITY;
+            let mut max_x = f32::NEG_INFINITY;
+            let mut min_z = f32::INFINITY;
+            let mut max_z = f32::NEG_INFINITY;
+            for p in poly {
+                min_x = min_x.min(p[0]);
+                max_x = max_x.max(p[0]);
+                min_z = min_z.min(p[1]);
+                max_z = max_z.max(p[1]);
+            }
+
+            // Drape translucent unlit quads following USGS 3DEP terrain inside polygon & parcel
+            let nx = (((max_x - min_x) / cell).ceil() as usize).clamp(1, 72);
+            let nz = (((max_z - min_z) / cell).ceil() as usize).clamp(1, 72);
+            let dx = (max_x - min_x) / nx as f32;
+            let dz = (max_z - min_z) / nz as f32;
+
+            for iz in 0..nz {
+                let z0 = min_z + iz as f32 * dz;
+                let z1 = z0 + dz;
+                let cz = (z0 + z1) * 0.5;
+                for ix in 0..nx {
+                    let x0 = min_x + ix as f32 * dx;
+                    let x1 = x0 + dx;
+                    let cx = (x0 + x1) * 0.5;
+                    if !point_in_polygon(cx, cz, poly) || !point_in_polygon(cx, cz, parcel) {
+                        continue;
+                    }
+                    let y00 = terrain.height_at(x0, z0) + 0.48;
+                    let y10 = terrain.height_at(x1, z0) + 0.48;
+                    let y11 = terrain.height_at(x1, z1) + 0.48;
+                    let y01 = terrain.height_at(x0, z1) + 0.48;
+                    let n = [0.0, 1.0, 0.0];
+                    g.push_quad(
+                        Vertex { pos: [x0, y00, z0], normal: n, uv: [0.0, 0.0], color: zone.fill_rgba, mat_flag: 5.0 },
+                        Vertex { pos: [x0, y01, z1], normal: n, uv: [0.0, 0.0], color: zone.fill_rgba, mat_flag: 5.0 },
+                        Vertex { pos: [x1, y11, z1], normal: n, uv: [0.0, 0.0], color: zone.fill_rgba, mat_flag: 5.0 },
+                        Vertex { pos: [x1, y10, z0], normal: n, uv: [0.0, 0.0], color: zone.fill_rgba, mat_flag: 5.0 },
+                        true,
+                    );
+                }
+            }
+
+            // Crisp glowing terrain-hugging perimeter ribbon (clipped to parcel)
+            for i in 0..poly.len() {
+                let a = glam::Vec2::new(poly[i][0], poly[i][1]);
+                let b = glam::Vec2::new(poly[(i + 1) % poly.len()][0], poly[(i + 1) % poly.len()][1]);
+                let segs = ((a.distance(b) / 8.0).ceil() as usize).max(1);
+                for s in 0..segs {
+                    let p0 = a.lerp(b, s as f32 / segs as f32);
+                    let p1 = a.lerp(b, (s + 1) as f32 / segs as f32);
+                    let mid = (p0 + p1) * 0.5;
+                    if !point_in_polygon(mid.x, mid.y, parcel) {
+                        continue;
+                    }
+                    let y0 = terrain.height_at(p0.x, p0.y) + 0.85;
+                    let y1 = terrain.height_at(p1.x, p1.y) + 0.85;
+                    g.push_beam(
+                        Vec3::new(p0.x, y0, p0.y),
+                        Vec3::new(p1.x, y1, p1.y),
+                        0.55,
+                        zone.border_rgba,
+                        5.0,
+                    );
+                }
+            }
+        }
     }
 }
 

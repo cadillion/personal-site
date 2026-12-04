@@ -467,3 +467,122 @@ input[type="range"] {
   font-size: 11px;
   resize: vertical;
 }
+
+/* Planting Calendar Drawer */
+.cal-grid-header, .cal-grid-row {
+  display: grid;
+  grid-template-columns: 76px repeat(12, 1fr);
+  gap: 3px;
+  align-items: center;
+}
+
+.cal-grid-header {
+  margin-bottom: 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.cal-grid-row {
+  padding: 4px 4px;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-bottom: 3px;
+  border: 1px solid transparent;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.cal-grid-row:hover {
+  background: rgba(51, 65, 85, 0.45);
+}
+
+.cal-grid-row.active {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.cal-label-col {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.cal-month-cell {
+  text-align: center;
+}
+
+.cal-bar-cell {
+  height: 11px;
+  border-radius: 3px;
+  display: block;
+}
+
+.zone-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.zone-swatch.lg {
+  width: 11px;
+  height: 11px;
+}
+
+.zone-card {
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 8px;
+  padding: 10px;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.zone-card:hover {
+  background: rgba(30, 41, 59, 0.68);
+}
+
+.zone-card.active {
+  background: rgba(30, 41, 59, 0.85);
+}
+
+.zone-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.zone-card-title {
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+
+.zone-card-window {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+.zone-meta-row {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-main);
+}
+
+.zone-meta-row.muted {
+  color: var(--text-muted);
+  font-size: 11px;
+}

@@ -1,119 +1,145 @@
 # High-Prairie Re-Greening Contour Bunds (Half-Moon / Smile Earthworks)
-# Positioned across the natural 4.5°-5.5° south-to-north slope draining toward Goose Creek.
-# Each bund's azimuth is oriented along the real USGS 3DEP terrain contour so horns face uphill (South).
+# Synced 1:1 with masterplan map: 22 staggered SW-facing half-moon bunds across 4 NW-SE rows
+# on the Cambria [141] & Silhouette [277] slope.
+# Curved earthen walls face Southwest (225 deg) to shelter leeward NE planting pockets from 60-75 mph SW gusts.
 enabled = true
-label = "High-Prairie Re-Greening Contour Bunds"
+label = "High-Prairie SW-Facing Contour Bunds"
 auto_align_contours = true
 show_moisture_plumes = true
 native_seed_lbs_per_bund = 1.5
 
-# Row 1 (Upper slope, ~1610-1612m elevation)
+# Row 1 (Upper Cambria/Silhouette slope, 6 staggered bunds)
 [[bunds]]
-x = -35.0
-z = 62.0
+x = -56.0
+z = 76.0
 radius_m = 4.5
 berm_height_m = 0.55
 
 [[bunds]]
-x = -15.0
-z = 58.0
-radius_m = 4.5
-berm_height_m = 0.55
+x = -28.0
+z = 60.0
+radius_m = 4.8
+berm_height_m = 0.58
 
 [[bunds]]
-x = 12.0
-z = 62.0
+x = 2.0
+z = 48.0
 radius_m = 5.0
 berm_height_m = 0.60
-
-[[bunds]]
-x = 34.0
-z = 56.0
-radius_m = 5.0
-berm_height_m = 0.60
-
-[[bunds]]
-x = 58.0
-z = 54.0
-radius_m = 5.0
-berm_height_m = 0.60
-
-[[bunds]]
-x = 80.0
-z = 58.0
-radius_m = 4.5
-berm_height_m = 0.55
-
-# Row 2 (Mid slope, staggered to catch overflow between Row 1 bunds, ~1607-1609m elevation)
-[[bunds]]
-x = -46.0
-z = 42.0
-radius_m = 5.0
-berm_height_m = 0.60
-
-[[bunds]]
-x = -25.0
-z = 38.0
-radius_m = 5.0
-berm_height_m = 0.60
-
-[[bunds]]
-x = 0.0
-z = 40.0
-radius_m = 5.5
-berm_height_m = 0.65
-
-[[bunds]]
-x = 24.0
-z = 36.0
-radius_m = 5.5
-berm_height_m = 0.65
-
-[[bunds]]
-x = 46.0
-z = 34.0
-radius_m = 5.5
-berm_height_m = 0.65
-
-[[bunds]]
-x = 70.0
-z = 36.0
-radius_m = 5.0
-berm_height_m = 0.60
-
-# Row 3 (Lower slope approaching creek terrace, ~1605-1606m elevation)
-[[bunds]]
-x = 8.0
-z = 16.0
-radius_m = 5.5
-berm_height_m = 0.65
 
 [[bunds]]
 x = 32.0
-z = 14.0
-radius_m = 5.5
-berm_height_m = 0.65
+z = 36.0
+radius_m = 5.0
+berm_height_m = 0.60
 
 [[bunds]]
-x = 56.0
+x = 64.0
+z = 24.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 86.0
 z = 12.0
-radius_m = 5.5
-berm_height_m = 0.65
+radius_m = 4.8
+berm_height_m = 0.58
+
+# Row 2 (Mid slope, staggered to catch overflow between Row 1 bunds, 6 bunds)
+[[bunds]]
+x = -76.0
+z = 38.0
+radius_m = 4.8
+berm_height_m = 0.58
 
 [[bunds]]
-x = 82.0
-z = 15.0
+x = -46.0
+z = 26.0
 radius_m = 5.0
 berm_height_m = 0.60
 
 [[bunds]]
-x = 20.0
-z = -6.0
+x = -10.0
+z = 16.0
 radius_m = 5.0
 berm_height_m = 0.60
 
 [[bunds]]
-x = 48.0
+x = 18.0
+z = 6.0
+radius_m = 5.2
+berm_height_m = 0.62
+
+[[bunds]]
+x = 44.0
 z = -8.0
+radius_m = 5.2
+berm_height_m = 0.62
+
+[[bunds]]
+x = 76.0
+z = -22.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+# Row 3 (Lower mid-slope north of Shop/Roundpen/Rabbit Den, 6 bunds)
+[[bunds]]
+x = -86.0
+z = -4.0
+radius_m = 4.8
+berm_height_m = 0.58
+
+[[bunds]]
+x = -52.0
+z = -18.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = -20.0
+z = -38.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 14.0
+z = -42.0
+radius_m = 5.2
+berm_height_m = 0.62
+
+[[bunds]]
+x = 46.0
+z = -54.0
+radius_m = 5.2
+berm_height_m = 0.62
+
+[[bunds]]
+x = 78.0
+z = -66.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+# Row 4 (Lower bench approaching Goose Creek terrace, 4 bunds)
+[[bunds]]
+x = -22.0
+z = -74.0
+radius_m = 5.0
+berm_height_m = 0.60
+
+[[bunds]]
+x = 10.0
+z = -84.0
+radius_m = 5.2
+berm_height_m = 0.62
+
+[[bunds]]
+x = 44.0
+z = -95.0
+radius_m = 5.2
+berm_height_m = 0.62
+
+[[bunds]]
+x = 78.0
+z = -104.0
 radius_m = 5.0
 berm_height_m = 0.60
